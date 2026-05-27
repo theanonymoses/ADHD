@@ -1,0 +1,310 @@
+
+<h2 class="sr-only">ADHD focus planner — add tasks, focus on one at a time, break big tasks into tiny steps</h2>
+
+<style>
+*,*::before,*::after{box-sizing:border-box}
+#app{max-width:560px;padding:20px 2px 56px;font-family:var(--font-sans);color:var(--color-text-primary)}
+.lbl{font-size:11px;font-weight:500;color:var(--color-text-tertiary);letter-spacing:0.08em;text-transform:uppercase;margin:0 0 10px}
+.card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:18px 20px;margin-bottom:8px}
+.now-card{border:1.5px solid var(--color-border-warning)!important;background:var(--color-background-warning)!important}
+.row{display:flex;align-items:center;gap:10px}
+.row-sb{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.row-top{display:flex;align-items:flex-start;gap:10px}
+.pbtn{background:var(--color-text-primary)!important;color:var(--color-background-primary)!important;border-color:transparent!important}
+.pbtn:hover{opacity:.85;background:var(--color-text-primary)!important}
+.sbtn{background:var(--color-background-success)!important;color:var(--color-text-success)!important;border-color:var(--color-border-success)!important}
+.ibtn{background:var(--color-background-info)!important;color:var(--color-text-info)!important;border-color:var(--color-border-info)!important}
+.tbtn-5,.tbtn-15{background:var(--color-background-success)!important;color:var(--color-text-success)!important;border-color:var(--color-border-success)!important}
+.tbtn-30{background:var(--color-background-warning)!important;color:var(--color-text-warning)!important;border-color:var(--color-border-warning)!important}
+.tbtn-1h,.tbtn-2h{background:var(--color-background-danger)!important;color:var(--color-text-danger)!important;border-color:var(--color-border-danger)!important}
+#tmr{font-size:26px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--color-text-secondary);letter-spacing:-0.02em;line-height:1}
+#tmr.on{color:var(--color-text-warning)}
+.s-wrap{margin-top:14px;border-top:0.5px solid var(--color-border-tertiary);padding-top:14px}
+.s-row{display:flex;align-items:flex-start;gap:10px;padding:8px 0;cursor:pointer;border-bottom:0.5px solid var(--color-border-tertiary)}
+.s-row:last-child{border-bottom:none;padding-bottom:0}
+.s-box{width:20px;min-width:20px;height:20px;border-radius:6px;border:0.5px solid var(--color-border-secondary);display:flex;align-items:center;justify-content:center;margin-top:2px;transition:all .15s;flex-shrink:0}
+.s-box.done{background:var(--color-background-success);border-color:var(--color-border-success)}
+.s-txt{font-size:14px;line-height:1.5;color:var(--color-text-primary)}
+.s-txt.done{color:var(--color-text-tertiary);text-decoration:line-through}
+#cel{display:none;background:var(--color-background-success);border:0.5px solid var(--color-border-success);border-radius:var(--border-radius-lg);padding:14px 18px;margin-bottom:16px}
+.dbadge{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:500;background:var(--color-background-success);color:var(--color-text-success);padding:5px 12px;border-radius:var(--border-radius-md)}
+.edash{border:0.5px dashed var(--color-border-secondary);border-radius:var(--border-radius-lg);padding:28px 20px;text-align:center;margin-bottom:16px}
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.sp{animation:spin .8s linear infinite;display:inline-block}
+@keyframes sd{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+.sd{animation:sd .25s ease}
+</style>
+
+<div id="app">
+  <div id="cel">
+    <div class="row">
+      <i class="ti ti-confetti" style="font-size:20px" aria-hidden="true"></i>
+      <div>
+        <div style="font-size:15px;font-weight:500">task done!</div>
+        <div id="cel-sub" style="font-size:13px;color:var(--color-text-secondary)"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row-sb" style="margin-bottom:20px">
+    <div>
+      <h1 style="font-size:22px;font-weight:500;margin:0 0 2px">my brain</h1>
+      <p style="font-size:13px;color:var(--color-text-secondary);margin:0">one thing at a time</p>
+    </div>
+    <div id="dbw"></div>
+  </div>
+
+  <div class="row" style="margin-bottom:24px">
+    <input id="inp" type="text" placeholder="brain dump — type it, press Enter" style="flex:1" onkeydown="if(event.key==='Enter')addTask()"/>
+    <button class="pbtn" onclick="addTask()" style="padding:10px 18px;border-radius:var(--border-radius-md);font-size:14px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap">
+      <i class="ti ti-plus" aria-hidden="true"></i> Add
+    </button>
+  </div>
+
+  <p class="lbl">focus</p>
+  <div id="now-el"></div>
+
+  <div id="pile-sec" style="display:none">
+    <p class="lbl" id="pile-lbl">the pile</p>
+    <div id="pile-list"></div>
+  </div>
+
+  <div id="eall" style="display:none;text-align:center;padding:40px 20px">
+    <i class="ti ti-sparkles" style="font-size:28px;color:var(--color-text-tertiary)" aria-hidden="true"></i>
+    <p id="eh" style="font-size:17px;font-weight:500;margin:10px 0 4px">your brain is clear</p>
+    <p id="es" style="font-size:14px;color:var(--color-text-secondary);margin:0">add something above to get started</p>
+  </div>
+</div>
+
+<script>
+const S={tasks:[],now:null,done:0,doneDate:'',timerSec:0,timerOn:false,expanded:null,timePicker:null,stepsDone:{},loading:null};
+let _t=null;
+
+(async function init(){
+  try{
+    const r=await window.storage.get('adhd-v2');
+    if(r){
+      const d=JSON.parse(r.value);
+      const today=new Date().toDateString();
+      S.tasks=d.tasks||[];
+      S.now=d.now||null;
+      S.done=d.doneDate===today?d.done||0:0;
+      S.doneDate=today;
+      S.expanded=d.expanded||null;
+      S.stepsDone=d.stepsDone||{};
+    }
+  }catch(e){}
+  render();
+  setTimeout(()=>document.getElementById('inp')?.focus(),100);
+})();
+
+function save(){
+  window.storage.set('adhd-v2',JSON.stringify({tasks:S.tasks,now:S.now,done:S.done,doneDate:S.doneDate,expanded:S.expanded,stepsDone:S.stepsDone})).catch(()=>{});
+}
+
+const fmt=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+function addTask(){
+  const inp=document.getElementById('inp');
+  const text=inp.value.trim();
+  if(!text)return;
+  S.tasks.push({id:Date.now(),text,time:null});
+  inp.value='';
+  save();render();
+  inp.focus();
+}
+
+function doNow(id){
+  const task=S.tasks.find(t=>t.id===id);
+  if(!task)return;
+  S.tasks=S.tasks.filter(t=>t.id!==id);
+  if(S.now)S.tasks.unshift(S.now);
+  S.now=task;
+  stopTimer();
+  save();render();
+}
+
+function skipNow(){
+  if(!S.now)return;
+  S.tasks.unshift(S.now);
+  S.now=null;
+  stopTimer();
+  save();render();
+}
+
+function doneNow(){
+  S.done++;
+  S.doneDate=new Date().toDateString();
+  S.now=null;
+  stopTimer();
+  celebrate();
+  save();render();
+}
+
+function toggleTimer(){
+  if(S.timerOn){stopTimer();render();}
+  else{
+    S.timerOn=true;
+    _t=setInterval(()=>{
+      S.timerSec++;
+      const e=document.getElementById('tmr');
+      if(e){e.textContent=fmt(S.timerSec);e.className='on';}
+    },1000);
+    render();
+  }
+}
+
+function stopTimer(){
+  S.timerOn=false;S.timerSec=0;
+  clearInterval(_t);_t=null;
+}
+
+function setTime(id,time){
+  const task=S.tasks.find(t=>t.id===id);
+  if(!task)return;
+  task.time=time;
+  if(time)S.timePicker=null;
+  save();render();
+}
+
+function showPicker(id){
+  S.timePicker=S.timePicker===id?null:id;
+  render();
+}
+
+function deleteTask(id){
+  S.tasks=S.tasks.filter(t=>t.id!==id);
+  delete S.stepsDone[id];
+  if(S.expanded===id)S.expanded=null;
+  if(S.timePicker===id)S.timePicker=null;
+  save();render();
+}
+
+function toggleStep(id,i){
+  if(!S.stepsDone[id])S.stepsDone[id]={};
+  S.stepsDone[id][i]=!S.stepsDone[id][i];
+  save();
+  const box=document.getElementById('sb'+id+'_'+i);
+  const txt=document.getElementById('st'+id+'_'+i);
+  const done=S.stepsDone[id][i];
+  if(box){box.className='s-box'+(done?' done':'');box.innerHTML=done?'<i class="ti ti-check" style="font-size:12px;color:var(--color-text-success)" aria-hidden="true"></i>':'';}
+  if(txt){txt.className='s-txt'+(done?' done':'');}
+}
+
+async function breakDown(id){
+  const task=S.tasks.find(t=>t.id===id);
+  if(!task)return;
+  if(task.steps){S.expanded=S.expanded===id?null:id;render();return;}
+  S.loading=id;render();
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:800,
+        system:'You help people with ADHD start tasks. Generate 4-6 ultra-specific micro-steps, each under 5 minutes. Make step 1 SO easy it takes under 60 seconds — e.g. "open a new browser tab" or "clear your desk and sit down". Be literal and concrete. Return ONLY a valid JSON array of strings, no markdown, no preamble.',
+        messages:[{role:'user',content:'Task: "'+task.text+'"'}]
+      })
+    });
+    const d=await res.json();
+    const raw=d.content[0].text.replace(/```json|```/g,'').trim();
+    task.steps=JSON.parse(raw);
+    S.expanded=id;
+  }catch(e){console.error(e);}
+  S.loading=null;save();render();
+}
+
+function celebrate(){
+  const el=document.getElementById('cel');
+  document.getElementById('cel-sub').textContent=S.done+' task'+(S.done!==1?'s':'')+' crushed today';
+  el.style.display='block';el.classList.add('sd');
+  setTimeout(()=>{el.style.display='none';el.classList.remove('sd');},3000);
+}
+
+const tcls={'5m':'tbtn-5','15m':'tbtn-15','30m':'tbtn-30','1h':'tbtn-1h','2h+':'tbtn-2h'};
+
+function timePkrHTML(id,cur){
+  const times=['5m','15m','30m','1h','2h+'];
+  return '<div style="margin-bottom:12px;display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:6px 0 2px"><span style="font-size:11px;font-weight:500;color:var(--color-text-tertiary);letter-spacing:0.08em;text-transform:uppercase">how long?</span>'
+    +times.map(t=>'<button class="'+(cur===t?tcls[t]:'')+'" onclick="setTime('+id+',' + "'" +t+"'" +')" style="font-size:12px;font-weight:500;padding:4px 10px;border-radius:var(--border-radius-md);cursor:pointer">'+t+'</button>').join('')
+    +'</div>';
+}
+
+function stepsHTML(task){
+  if(!task.steps)return'';
+  const done=S.stepsDone[task.id]||{};
+  return'<div class="s-wrap"><p style="font-size:11px;font-weight:500;color:var(--color-text-tertiary);letter-spacing:0.08em;text-transform:uppercase;margin:0 0 8px">tiny steps — do just one at a time</p>'
+    +task.steps.map((s,i)=>'<div class="s-row" onclick="toggleStep('+task.id+','+i+')">'
+      +'<div class="s-box '+(done[i]?'done':'')+'" id="sb'+task.id+'_'+i+'">'+(done[i]?'<i class="ti ti-check" style="font-size:12px;color:var(--color-text-success)" aria-hidden="true"></i>':'')+'</div>'
+      +'<div>'+(i===0?'<span style="font-size:11px;font-weight:500;color:var(--color-text-warning);letter-spacing:0.05em;display:block;margin-bottom:2px">start here →</span>':'')
+      +'<span class="s-txt '+(done[i]?'done':'')+'" id="st'+task.id+'_'+i+'">'+esc(s)+'</span></div></div>'
+    ).join('')+'</div>';
+}
+
+function cardHTML(task){
+  const isExp=S.expanded===task.id;
+  const isLoad=S.loading===task.id;
+  const showPkr=!task.time||S.timePicker===task.id;
+  const bbStyle='padding:10px 14px;border-radius:var(--border-radius-md);font-size:13px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:6px';
+  return'<div class="card">'
+    +'<div class="row-top" style="margin-bottom:12px">'
+    +(task.time?'<button class="'+(tcls[task.time]||'')+'" onclick="showPicker('+task.id+')" style="font-size:12px;font-weight:500;padding:4px 10px;border-radius:var(--border-radius-md);cursor:pointer;margin-top:2px;white-space:nowrap;flex-shrink:0">'+task.time+'</button>':'')
+    +'<span style="flex:1;font-size:16px;font-weight:500;line-height:1.45">'+esc(task.text)+'</span>'
+    +'<button onclick="deleteTask('+task.id+')" style="background:none;border:none;color:var(--color-text-tertiary);cursor:pointer;font-size:20px;line-height:1;padding:0 2px;flex-shrink:0" aria-label="Delete task">×</button>'
+    +'</div>'
+    +(showPkr?timePkrHTML(task.id,task.time):'')
+    +'<div class="row" style="gap:8px">'
+    +'<button class="pbtn" onclick="doNow('+task.id+')" style="flex:1;padding:10px 0;border-radius:var(--border-radius-md);font-size:14px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px"><i class="ti ti-player-play" aria-hidden="true"></i> Do this now</button>'
+    +'<button onclick="breakDown('+task.id+')" class="'+(isExp?'ibtn':'')+'" style="'+bbStyle+'" '+(isLoad?'disabled':'')+'>'+
+      (isLoad?'<i class="ti ti-loader-2 sp" style="font-size:14px" aria-hidden="true"></i> thinking…':
+       isExp?'<i class="ti ti-chevron-up" style="font-size:14px" aria-hidden="true"></i> steps':
+       '<i class="ti ti-list-details" style="font-size:14px" aria-hidden="true"></i> break it down')
+    +'</button></div>'
+    +(isExp?stepsHTML(task):'')
+    +'</div>';
+}
+
+function render(){
+  const dbw=document.getElementById('dbw');
+  if(dbw)dbw.innerHTML=S.done>0?'<div class="dbadge"><i class="ti ti-check" aria-hidden="true"></i> '+S.done+' done today</div>':'';
+
+  const nel=document.getElementById('now-el');
+  if(nel){
+    if(S.now){
+      nel.innerHTML='<div class="card now-card" style="margin-bottom:16px">'
+        +'<p style="font-size:11px;font-weight:500;color:var(--color-text-warning);letter-spacing:0.08em;text-transform:uppercase;margin:0 0 10px;display:flex;align-items:center;gap:5px"><i class="ti ti-player-play" style="font-size:13px" aria-hidden="true"></i> focusing on right now</p>'
+        +'<p style="font-size:20px;font-weight:500;line-height:1.4;margin:0 0 18px">'+esc(S.now.text)+'</p>'
+        +'<div class="row" style="margin-bottom:16px;gap:14px">'
+        +'<button onclick="toggleTimer()" style="padding:10px 16px;border-radius:var(--border-radius-md);font-size:14px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:6px;background:'+(S.timerOn?'var(--color-background-success)':'transparent')+';color:'+(S.timerOn?'var(--color-text-success)':'var(--color-text-primary)')+';border:0.5px solid '+(S.timerOn?'var(--color-border-success)':'var(--color-border-secondary)')+'"><i class="ti '+(S.timerOn?'ti-player-pause':'ti-player-play')+'" aria-hidden="true"></i>'+(S.timerOn?'pause':'start timer')+'</button>'
+        +'<span id="tmr" class="'+(S.timerOn?'on':'')+'">'+fmt(S.timerSec)+'</span>'
+        +'</div>'
+        +'<div class="row" style="gap:8px">'
+        +'<button class="sbtn" onclick="doneNow()" style="flex:1;padding:11px 0;border-radius:var(--border-radius-md);font-size:15px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px"><i class="ti ti-check" aria-hidden="true"></i> mark done</button>'
+        +'<button onclick="skipNow()" style="padding:11px 16px;border-radius:var(--border-radius-md);font-size:13px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:5px;background:transparent;color:var(--color-text-secondary);border:0.5px solid var(--color-border-secondary)"><i class="ti ti-arrow-back" aria-hidden="true"></i> back to pile</button>'
+        +'</div></div>';
+    }else{
+      nel.innerHTML='<div class="edash"><i class="ti ti-target" style="font-size:28px;color:var(--color-text-tertiary)" aria-hidden="true"></i><p style="font-size:16px;font-weight:500;margin:10px 0 4px">nothing in focus yet</p><p style="font-size:13px;color:var(--color-text-secondary);margin:0">pick a task and tap <strong>do this now</strong></p></div>';
+    }
+  }
+
+  const ps=document.getElementById('pile-sec');
+  const pl=document.getElementById('pile-lbl');
+  const pll=document.getElementById('pile-list');
+  const ea=document.getElementById('eall');
+  if(S.tasks.length>0){
+    ps.style.display='block';
+    pl.textContent='the pile ('+S.tasks.length+')';
+    pll.innerHTML=S.tasks.map(cardHTML).join('');
+    ea.style.display='none';
+  }else if(!S.now){
+    ps.style.display='none';
+    ea.style.display='block';
+    const eh=document.getElementById('eh');
+    const es=document.getElementById('es');
+    if(S.done>0){eh.textContent='all done!';es.textContent='you crushed '+S.done+' task'+(S.done!==1?'s':'')+' today';}
+    else{eh.textContent='your brain is clear';es.textContent='add something above to get started';}
+  }else{ps.style.display='none';ea.style.display='none';}
+}
+</script>
